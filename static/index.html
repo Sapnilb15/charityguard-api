@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CharityGuard — Verify Before You Donate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300..700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root,[data-theme="light"]{
+  --bg:#f7f6f2;--surface:#f9f8f5;--surface2:#ffffff;--surface-off:#f0ede8;
+  --border:#d4d1ca;--divider:#e2dfd9;
+  --text:#28251d;--muted:#7a7974;--faint:#bab9b4;
+  --primary:#01696f;--primary-h:#0c4e54;--primary-hl:#cedcd8;
+  --green:#437a22;--green-bg:#edf5e8;--green-bd:#c5ddb8;
+  --yellow:#b07a00;--yellow-bg:#fdf6e3;--yellow-bd:#e8d48a;
+  --red:#a12c3a;--red-bg:#fdf0f2;--red-bd:#f0b8c0;
+  --sh-sm:0 1px 3px oklch(0.2 0.01 80/0.08);
+  --sh-md:0 4px 16px oklch(0.2 0.01 80/0.10);
+  --sh-lg:0 12px 40px oklch(0.2 0.01 80/0.14);
+  --r-sm:.375rem;--r-md:.5rem;--r-lg:.75rem;--r-xl:1rem;--r-full:9999px;
+  --ease:180ms cubic-bezier(0.16,1,0.3,1);
+  --font-d:'Instrument Serif',Georgia,serif;
+  --font-b:'DM Sans','Helvetica Neue',sans-serif;
+}
+[data-theme="dark"]{
+  --bg:#171614;--surface:#1c1b19;--surface2:#232220;--surface-off:#1d1c1a;
+  --border:#393836;--divider:#2a2927;
+  --text:#cdccca;--muted:#797876;--faint:#5a5957;
+  --primary:#4f98a3;--primary-h:#227f8b;--primary-hl:#2a3d3f;
+  --green:#6daa45;--green-bg:#1e2e18;--green-bd:#3a5a2a;
+  --yellow:#e8af34;--yellow-bg:#2a2310;--yellow-bd:#5a4a18;
+  --red:#dd6974;--red-bg:#2a1a1c;--red-bd:#5a2830;
+  --sh-sm:0 1px 3px oklch(0 0 0/.25);--sh-md:0 4px 16px oklch(0 0 0/.35);--sh-lg:0 12px 40px oklch(0 0 0/.45);
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme]){
+  --bg:#171614;--surface:#1c1b19;--surface2:#232220;--surface-off:#1d1c1a;
+  --border:#393836;--divider:#2a2927;--text:#cdccca;--muted:#797876;--faint:#5a5957;
+  --primary:#4f98a3;--primary-h:#227f8b;--primary-hl:#2a3d3f;
+  --green:#6daa45;--green-bg:#1e2e18;--green-bd:#3a5a2a;
+  --yellow:#e8af34;--yellow-bg:#2a2310;--yellow-bd:#5a4a18;
+  --red:#dd6974;--red-bg:#2a1a1c;--red-bd:#5a2830;
+}}
+html{scroll-behavior:smooth;-webkit-font-smoothing:antialiased}
+body{min-height:100dvh;font-family:var(--font-b);color:var(--text);background:var(--bg);line-height:1.6;font-size:1rem}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:none}
+
+/* NAV */
+.nav{position:sticky;top:0;z-index:200;background:color-mix(in oklab,var(--bg) 88%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--divider);padding:0 clamp(1rem,4vw,2rem)}
+.nav-inner{max-width:1100px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;height:58px}
+.logo{display:flex;align-items:center;gap:.6rem;font-family:var(--font-d);font-size:1.3rem;color:var(--text);text-decoration:none}
+.theme-btn{width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:var(--r-full);color:var(--muted);background:var(--surface-off);transition:background var(--ease),color var(--ease)}
+.theme-btn:hover{color:var(--text);background:var(--divider)}
+
+/* HERO */
+.hero{padding:clamp(3rem,8vw,6rem) clamp(1rem,4vw,2rem) clamp(2rem,5vw,4rem);text-align:center}
+.badge{display:inline-flex;align-items:center;gap:.35rem;background:var(--primary-hl);color:var(--primary);font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:.25rem .75rem;border-radius:var(--r-full);margin-bottom:1.25rem}
+.hero h1{font-family:var(--font-d);font-size:clamp(2rem,1.2rem + 2.5vw,3.5rem);font-weight:400;line-height:1.15;margin-bottom:.875rem}
+.hero h1 em{font-style:italic;color:var(--primary)}
+.hero p{color:var(--muted);max-width:52ch;margin:0 auto 2.25rem;font-size:1rem}
+
+/* SEARCH CARD */
+.card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-xl);padding:clamp(1.5rem,4vw,2.25rem);box-shadow:var(--sh-lg);max-width:680px;margin:0 auto}
+.tabs{display:flex;gap:.2rem;background:var(--surface-off);border-radius:var(--r-lg);padding:.2rem;margin-bottom:1.5rem}
+.tab{flex:1;padding:.45rem .6rem;border-radius:calc(var(--r-lg) - 2px);font-size:.85rem;font-weight:500;color:var(--muted);text-align:center;cursor:pointer;transition:all var(--ease);border:none;background:none}
+.tab.active{background:var(--surface2);color:var(--text);box-shadow:var(--sh-sm)}
+.tab:hover:not(.active){color:var(--text)}
+.label{font-size:.85rem;font-weight:500;color:var(--muted);margin-bottom:.4rem;display:block}
+
+/* AUTOCOMPLETE */
+.ac-wrap{position:relative}
+.search-input{width:100%;padding:.72rem 1rem;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--surface);font-size:1rem;color:var(--text);transition:border-color var(--ease),box-shadow var(--ease);outline:none}
+.search-input:focus{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in oklab,var(--primary) 14%,transparent)}
+.search-input::placeholder{color:var(--faint)}
+textarea.search-input{resize:vertical;min-height:110px;line-height:1.55}
+.ac-dropdown{position:absolute;top:calc(100% + 5px);left:0;right:0;background:var(--surface2);border:1.5px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--sh-lg);z-index:999;overflow:hidden;display:none}
+.ac-dropdown.open{display:block;animation:acIn .14s ease}
+@keyframes acIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+.ac-item{display:flex;align-items:center;justify-content:space-between;padding:.6rem 1rem;cursor:pointer;transition:background var(--ease);gap:.75rem;border-bottom:1px solid var(--divider)}
+.ac-item:last-child{border-bottom:none}
+.ac-item:hover,.ac-item.sel{background:var(--surface-off)}
+.ac-name{font-size:.9rem;font-weight:500;color:var(--text);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ac-name em{color:var(--primary);font-style:normal;font-weight:700}
+.ac-loc{font-size:.75rem;color:var(--faint);white-space:nowrap;flex-shrink:0}
+.ac-status{padding:.65rem 1rem;font-size:.875rem;color:var(--muted);display:flex;align-items:center;gap:.5rem}
+.ac-spin{width:13px;height:13px;border:2px solid var(--divider);border-top-color:var(--primary);border-radius:50%;animation:spin .65s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.mb{margin-bottom:1rem}
+.verify-btn{width:100%;margin-top:.25rem;padding:.85rem 1.5rem;background:var(--primary);color:#fff;border-radius:var(--r-md);font-size:1rem;font-weight:600;display:flex;align-items:center;justify-content:center;gap:.5rem;transition:background var(--ease),transform var(--ease),box-shadow var(--ease)}
+.verify-btn:hover{background:var(--primary-h);box-shadow:var(--sh-md)}
+.verify-btn:active{transform:scale(.99)}
+.verify-btn:disabled{opacity:.6;cursor:not-allowed;transform:none}
+.spinner{width:18px;height:18px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+
+/* RESULTS */
+.results-wrap{max-width:680px;margin:1.75rem auto 3rem;padding:0 clamp(1rem,4vw,2rem)}
+.result-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-xl);padding:clamp(1.5rem,4vw,2rem);box-shadow:var(--sh-md);animation:up .28s ease}
+@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.score-header{display:flex;align-items:center;gap:1.5rem;padding-bottom:1.5rem;border-bottom:1px solid var(--divider);margin-bottom:1.5rem;flex-wrap:wrap}
+.ring{position:relative;width:88px;height:88px;flex-shrink:0}
+.ring svg{transform:rotate(-90deg)}
+.ring .track{fill:none;stroke:var(--divider);stroke-width:7}
+.ring .fill{fill:none;stroke-width:7;stroke-linecap:round;transition:stroke-dashoffset 1s cubic-bezier(.16,1,.3,1),stroke .3s}
+.ring .num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--font-d);font-size:1.35rem;font-weight:700}
+.vbadge{display:inline-flex;align-items:center;gap:.35rem;padding:.3rem .8rem;border-radius:var(--r-full);font-size:.8rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin-bottom:.4rem}
+.v-green{background:var(--green-bg);color:var(--green);border:1px solid var(--green-bd)}
+.v-yellow{background:var(--yellow-bg);color:var(--yellow);border:1px solid var(--yellow-bd)}
+.v-red{background:var(--red-bg);color:var(--red);border:1px solid var(--red-bd)}
+.score-info h2{font-family:var(--font-d);font-size:1.2rem;font-weight:400}
+.score-info p{font-size:.875rem;color:var(--muted);margin-top:.2rem}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:.6rem;margin-bottom:1.5rem}
+.stat{background:var(--surface-off);border-radius:var(--r-lg);padding:.75rem;text-align:center}
+.stat-v{font-family:var(--font-d);font-size:1.2rem;color:var(--text);line-height:1.2}
+.stat-l{font-size:.72rem;color:var(--muted);margin-top:.15rem}
+.signals{display:flex;flex-direction:column;gap:.875rem;margin-bottom:1.5rem}
+.sig{display:flex;align-items:flex-start;gap:.875rem;padding:.8rem 1rem;border-radius:var(--r-lg);border:1px solid var(--border);background:var(--surface)}
+.sig-icon{width:34px;height:34px;border-radius:var(--r-md);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:.95rem}
+.ic-pass{background:var(--green-bg);color:var(--green)}
+.ic-warn{background:var(--yellow-bg);color:var(--yellow)}
+.ic-fail{background:var(--red-bg);color:var(--red)}
+.ic-info{background:var(--primary-hl);color:var(--primary)}
+.sig-t{font-size:.875rem;font-weight:600;margin-bottom:.15rem}
+.sig-d{font-size:.775rem;color:var(--muted);line-height:1.5}
+.fin-bar{height:7px;border-radius:var(--r-full);background:var(--divider);overflow:hidden;margin-top:.4rem}
+.fin-fill{height:100%;border-radius:var(--r-full);transition:width 1s cubic-bezier(.16,1,.3,1)}
+.fin-labels{display:flex;justify-content:space-between;font-size:.7rem;color:var(--muted);margin-bottom:.2rem;margin-top:.4rem}
+.flags-sec{margin-bottom:1rem}
+.flags-title{font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:.6rem}
+.flag-list{display:flex;flex-direction:column;gap:.4rem}
+.flag-row{display:flex;align-items:flex-start;gap:.5rem;font-size:.875rem}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:.45rem}
+.dot-r{background:var(--red)}
+.dot-g{background:var(--green)}
+
+/* HOW IT WORKS */
+.how{padding:clamp(3rem,6vw,5rem) clamp(1rem,4vw,2rem);background:var(--surface)}
+.how-inner{max-width:960px;margin:0 auto}
+.sec-label{font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--primary);margin-bottom:.6rem}
+.sec-title{font-family:var(--font-d);font-size:clamp(1.5rem,1.2rem + 1.25vw,2.25rem);font-weight:400;margin-bottom:2.5rem}
+.how-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1.25rem}
+.how-card{padding:1.35rem;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-xl)}
+.how-n{font-family:var(--font-d);font-size:2.2rem;color:var(--primary);opacity:.35;line-height:1;margin-bottom:.6rem}
+.how-card h3{font-size:.95rem;font-weight:600;margin-bottom:.35rem}
+.how-card p{font-size:.825rem;color:var(--muted);max-width:36ch;line-height:1.55}
+footer{padding:1.75rem clamp(1rem,4vw,2rem);border-top:1px solid var(--divider);text-align:center}
+footer p{font-size:.75rem;color:var(--faint)}
+.hidden{display:none!important}
+@media(max-width:560px){.score-header{flex-direction:column;align-items:flex-start}.tab{font-size:.72rem;padding:.4rem .4rem}}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="/" class="logo">
+      <svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-label="CharityGuard">
+        <circle cx="16" cy="16" r="15" fill="currentColor" opacity="0.07"/>
+        <path d="M16 8 L24 11.5 L24 17 C24 21 20 24.5 16 26 C12 24.5 8 21 8 17 L8 11.5 Z" stroke="var(--primary)" stroke-width="1.5" fill="none"/>
+        <path d="M12 16.5 L15 19.5 L20 13.5" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      CharityGuard
+    </a>
+    <button class="theme-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+    </button>
+  </div>
+</nav>
+
+<section class="hero">
+  <div>
+    <div class="badge">⭐ Free · No account needed</div>
+    <h1>Verify a charity<br><em>before you donate</em></h1>
+    <p>Check IRS registration, financial health, and scam signals — in seconds.</p>
+
+    <div class="card">
+      <!-- TABS -->
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="name">🔍 By Name</button>
+        <button class="tab" data-tab="url">🔗 By URL</button>
+        <button class="tab" data-tab="text">📋 Paste Appeal</button>
+      </div>
+
+      <!-- NAME TAB -->
+      <div id="pane-name">
+        <label class="label" for="inp-name">Charity or nonprofit name</label>
+        <div class="ac-wrap mb" id="ac-wrap">
+          <input class="search-input" id="inp-name" type="text"
+            placeholder="e.g. American Red Cross, UNICEF…"
+            autocomplete="off" spellcheck="false"/>
+          <div class="ac-dropdown" id="ac-dropdown"></div>
+        </div>
+      </div>
+
+      <!-- URL TAB -->
+      <div id="pane-url" class="hidden">
+        <label class="label" for="inp-url">Charity website or donation URL</label>
+        <input class="search-input mb" id="inp-url" type="url"
+          placeholder="e.g. https://www.redcross.org"/>
+      </div>
+
+      <!-- TEXT TAB -->
+      <div id="pane-text" class="hidden">
+        <label class="label" for="inp-text">Paste fundraising email, text, or social post</label>
+        <textarea class="search-input mb" id="inp-text"
+          placeholder="Paste the full appeal here — we'll scan for scam language, pressure tactics, and verify any organization mentioned…"></textarea>
+      </div>
+
+      <button class="verify-btn" id="verifyBtn">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Verify Charity
+      </button>
+    </div>
+  </div>
+</section>
+
+<div id="results-wrap" class="results-wrap hidden"></div>
+
+<section class="how">
+  <div class="how-inner">
+    <div class="sec-label">How it works</div>
+    <div class="sec-title">Five signals. One verdict.</div>
+    <div class="how-grid">
+      <div class="how-card"><div class="how-n">01</div><h3>IRS Registration</h3><p>Checks 1.8M+ tax-exempt orgs in the IRS database via ProPublica's free API.</p></div>
+      <div class="how-card"><div class="how-n">02</div><h3>Financial Health</h3><p>Analyzes Form 990 filings — how much actually goes to programs vs overhead.</p></div>
+      <div class="how-card"><div class="how-n">03</div><h3>Scam Language</h3><p>Detects 15+ red-flag patterns: cash-only asks, Venmo requests, pressure tactics.</p></div>
+      <div class="how-card"><div class="how-n">04</div><h3>Domain Age</h3><p>Checks how old the website is — scam charities often appear overnight.</p></div>
+      <div class="how-card"><div class="how-n">05</div><h3>Disaster Check</h3><p>Flags new orgs using crisis language created after recent disasters.</p></div>
+    </div>
+  </div>
+</section>
+
+<footer><p>CharityGuard uses public IRS data via ProPublica Nonprofit Explorer. Not a substitute for professional advice.</p></footer>
+
+<script>
+// ── Theme toggle ──
+const html = document.documentElement;
+const themeBtn = document.getElementById('themeBtn');
+let theme = matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light';
+html.setAttribute('data-theme', theme);
+themeBtn.addEventListener('click', () => {
+  theme = theme === 'dark' ? 'light' : 'dark';
+  html.setAttribute('data-theme', theme);
+  themeBtn.innerHTML = theme === 'dark'
+    ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>'
+    : '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+});
+
+// ── Tabs ──
+let activeTab = 'name';
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    activeTab = tab.dataset.tab;
+    ['name','url','text'].forEach(t => {
+      document.getElementById('pane-'+t).classList.toggle('hidden', t !== activeTab);
+    });
+    closeDropdown();
+  });
+});
+
+// ── Autocomplete ──
+const nameInput  = document.getElementById('inp-name');
+const acDrop     = document.getElementById('ac-dropdown');
+let acTimer      = null;
+let acData       = [];
+let acIdx        = -1;
+let acOpen       = false;
+
+nameInput.addEventListener('input', () => {
+  clearTimeout(acTimer);
+  const q = nameInput.value.trim();
+  if (q.length < 2) { closeDropdown(); return; }
+  showLoading();
+  acTimer = setTimeout(() => doFetch(q), 300);
+});
+
+nameInput.addEventListener('keydown', e => {
+  if (!acOpen) { if (e.key === 'Enter') runVerify(); return; }
+  if (e.key === 'ArrowDown')  { e.preventDefault(); moveSel(1); }
+  else if (e.key === 'ArrowUp')   { e.preventDefault(); moveSel(-1); }
+  else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (acIdx >= 0 && acData[acIdx]) { pickItem(acData[acIdx]); }
+    else { closeDropdown(); runVerify(); }
+  }
+  else if (e.key === 'Escape') closeDropdown();
+});
+
+nameInput.addEventListener('blur', () => setTimeout(closeDropdown, 180));
+
+async function doFetch(q) {
+  try {
+    const r = await fetch('/autocomplete?q=' + encodeURIComponent(q));
+    const j = await r.json();
+    acData = j.results || [];
+    renderItems(q);
+  } catch(e) { closeDropdown(); }
+}
+
+function renderItems(q) {
+  if (!acData.length) {
+    acDrop.innerHTML = '<div class="ac-status">No matching charities found</div>';
+    openDropdown(); return;
+  }
+  acIdx = -1;
+  acDrop.innerHTML = acData.map((item, i) => {
+    const hl  = highlight(item.name, q);
+    const loc = [item.city, item.state].filter(Boolean).join(', ');
+    return `<div class="ac-item" data-i="${i}">
+      <span class="ac-name">${hl}</span>
+      ${loc ? `<span class="ac-loc">${loc}</span>` : ''}
+    </div>`;
+  }).join('');
+  acDrop.querySelectorAll('.ac-item').forEach(el => {
+    el.addEventListener('mousedown', e => {
+      e.preventDefault();
+      pickItem(acData[+el.dataset.i]);
+    });
+  });
+  openDropdown();
+}
+
+function highlight(name, q) {
+  const i = name.toLowerCase().indexOf(q.toLowerCase());
+  if (i < 0) return escHtml(name);
+  return escHtml(name.slice(0, i))
+    + '<em>' + escHtml(name.slice(i, i + q.length)) + '</em>'
+    + escHtml(name.slice(i + q.length));
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function moveSel(dir) {
+  const items = acDrop.querySelectorAll('.ac-item');
+  if (!items.length) return;
+  items.forEach(el => el.classList.remove('sel'));
+  acIdx = Math.max(0, Math.min(acData.length - 1, acIdx + dir));
+  items[acIdx].classList.add('sel');
+  items[acIdx].scrollIntoView({ block: 'nearest' });
+  nameInput.value = acData[acIdx].name;
+}
+
+function pickItem(item) {
+  nameInput.value = item.name;
+  closeDropdown();
+  runVerify();
+}
+
+function showLoading() {
+  acDrop.innerHTML = '<div class="ac-status"><div class="ac-spin"></div>Searching…</div>';
+  openDropdown();
+}
+
+function openDropdown()  { acDrop.classList.add('open'); acOpen = true; }
+function closeDropdown() { acDrop.classList.remove('open'); acOpen = false; acIdx = -1; }
+
+// ── Verify ──
+document.getElementById('verifyBtn').addEventListener('click', runVerify);
+document.getElementById('inp-url').addEventListener('keydown', e => { if(e.key==='Enter') runVerify(); });
+
+async function runVerify() {
+  let query = '';
+  if (activeTab === 'name') query = nameInput.value.trim();
+  else if (activeTab === 'url')  query = document.getElementById('inp-url').value.trim();
+  else query = document.getElementById('inp-text').value.trim();
+
+  if (!query) {
+    const el = document.getElementById('inp-' + activeTab);
+    el.style.borderColor = 'var(--red)';
+    setTimeout(() => el.style.borderColor = '', 2000);
+    return;
+  }
+
+  const btn = document.getElementById('verifyBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div> Verifying…';
+  closeDropdown();
+
+  try {
+    const res = await fetch('/verify', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ query, query_type: activeTab })
+    });
+    const data = await res.json();
+    renderResult(data);
+  } catch(e) {
+    showError();
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Verify Charity';
+  }
+}
+
+// ── Render result ──
+function renderResult(d) {
+  const wrap = document.getElementById('results-wrap');
+  wrap.classList.remove('hidden');
+
+  const score = d.trust_score;
+  const C = { green:'var(--green)', yellow:'var(--yellow)', red:'var(--red)' };
+  const ringColor = C[d.verdict_color] || 'var(--primary)';
+  const circ = 2 * Math.PI * 36;
+  const offset = circ - (score / 100) * circ;
+
+  const vLabel = { 'TRUSTWORTHY':'✅ Trustworthy', 'VERIFY FURTHER':'⚠️ Verify Further', 'LIKELY SCAM':'🚨 Likely Scam' }[d.verdict] || d.verdict;
+  const vClass = { green:'v-green', yellow:'v-yellow', red:'v-red' }[d.verdict_color] || 'v-yellow';
+  const vDesc  = score >= 75 ? 'Strong trust signals detected.' : score >= 50 ? 'Some concerns found — investigate before donating.' : 'Multiple red flags detected. Exercise extreme caution.';
+
+  // IRS
+  const irsOk = d.irs_check?.found;
+  const irsTitle  = irsOk ? `Registered: ${d.irs_check.name}` : 'Not found in IRS database';
+  const irsDetail = irsOk
+    ? `EIN: ${d.irs_check.ein||'N/A'} · ${d.irs_check.city||''} ${d.irs_check.state||''} · Ruling: ${d.irs_check.ruling_date||'N/A'}`
+    : 'No matching 501(c)(3) found. Could be new, a scam, or a non-US charity.';
+
+  // Financial
+  let finHTML = '';
+  const fin = d.financial_health;
+  if (fin?.found && fin.program_expense_pct != null) {
+    const pct = fin.program_expense_pct;
+    const fc  = pct >= 75 ? 'var(--green)' : pct >= 60 ? 'var(--yellow)' : 'var(--red)';
+    const fi  = pct >= 75 ? 'ic-pass' : pct >= 60 ? 'ic-warn' : 'ic-fail';
+    finHTML = `<div class="sig">
+      <div class="sig-icon ${fi}">💰</div>
+      <div style="flex:1">
+        <div class="sig-t">Financial Health: ${pct}% to programs</div>
+        <div class="sig-d">${fin.filings_count||0} Form 990 filings · Latest: ${fin.latest_year||'N/A'}</div>
+        <div class="fin-labels"><span>Programs ${pct}%</span><span>Overhead ${fin.overhead_pct||0}%</span></div>
+        <div class="fin-bar"><div class="fin-fill" id="finbar" style="width:0%;background:${fc}"></div></div>
+      </div>
+    </div>`;
+  } else {
+    finHTML = `<div class="sig"><div class="sig-icon ic-info">💰</div><div><div class="sig-t">Financial Health: No data available</div><div class="sig-d">${irsOk?'No Form 990 data in ProPublica database.':'Cannot check — organization not in IRS database.'}</div></div></div>`;
+  }
+
+  // Scam language
+  const sc = d.scam_language?.length || 0;
+  const scIcon  = sc === 0 ? 'ic-pass' : sc <= 2 ? 'ic-warn' : 'ic-fail';
+  const scTitle = sc === 0 ? 'No scam language detected' : `${sc} scam language flag${sc>1?'s':''} detected`;
+  const scDetail = sc > 0 ? d.scam_language.slice(0,3).join(' · ') : 'No suspicious patterns found in the text.';
+
+  // Domain
+  let domHTML = '';
+  if (d.domain_check?.domain) {
+    const di = d.domain_check.age_flag ? (d.domain_check.age_days < 90 ? 'ic-fail':'ic-warn') : 'ic-pass';
+    const dd = d.domain_check.age_days
+      ? `Age: ${Math.floor(d.domain_check.age_days/365)}y ${d.domain_check.age_days%365}d · Registrar: ${d.domain_check.registrar||'Unknown'}`
+      : 'Domain age could not be determined';
+    domHTML = `<div class="sig"><div class="sig-icon ${di}">🌐</div><div><div class="sig-t">Domain: ${d.domain_check.domain}</div><div class="sig-d">${dd}</div></div></div>`;
+  }
+
+  // Disaster
+  const disHTML = d.disaster_flag
+    ? `<div class="sig"><div class="sig-icon ic-warn">🚨</div><div><div class="sig-t">Disaster exploitation risk</div><div class="sig-d">${d.disaster_message||'Uses disaster/crisis language — verify carefully.'}</div></div></div>`
+    : '';
+
+  // Stats
+  let statsHTML = '';
+  const rev = fin?.total_revenue || d.irs_check?.total_revenue;
+  const ast = fin?.asset_amount  || d.irs_check?.asset_amount;
+  if (rev || ast || fin?.filings_count) {
+    statsHTML = `<div class="stats">
+      ${rev ? `<div class="stat"><div class="stat-v">$${fmt(rev)}</div><div class="stat-l">Annual Revenue</div></div>` : ''}
+      ${ast ? `<div class="stat"><div class="stat-v">$${fmt(ast)}</div><div class="stat-l">Total Assets</div></div>` : ''}
+      ${fin?.filings_count ? `<div class="stat"><div class="stat-v">${fin.filings_count}</div><div class="stat-l">990 Filings</div></div>` : ''}
+      ${fin?.latest_year   ? `<div class="stat"><div class="stat-v">${fin.latest_year}</div><div class="stat-l">Latest Filing</div></div>` : ''}
+    </div>`;
+  }
+
+  // Flags / Positives
+  const flagsHTML = d.red_flags?.length
+    ? `<div class="flags-sec"><div class="flags-title">⚠️ Red Flags</div><div class="flag-list">${d.red_flags.map(f=>`<div class="flag-row"><span class="dot dot-r"></span>${f}</div>`).join('')}</div></div>` : '';
+  const posHTML = d.positives?.length
+    ? `<div class="flags-sec"><div class="flags-title">✅ Positive Signals</div><div class="flag-list">${d.positives.map(p=>`<div class="flag-row"><span class="dot dot-g"></span>${p}</div>`).join('')}</div></div>` : '';
+
+  wrap.innerHTML = `<div class="result-card">
+    <div class="score-header">
+      <div class="ring">
+        <svg width="88" height="88" viewBox="0 0 88 88">
+          <circle class="track" cx="44" cy="44" r="36"/>
+          <circle class="fill" cx="44" cy="44" r="36" stroke="${ringColor}"
+            stroke-dasharray="${circ}" stroke-dashoffset="${circ}" id="ringFill"/>
+        </svg>
+        <div class="num" style="color:${ringColor}" id="scoreNum">0</div>
+      </div>
+      <div class="score-info">
+        <div class="vbadge ${vClass}">${vLabel}</div>
+        <h2>${d.irs_check?.name || d.query}</h2>
+        <p>${vDesc}</p>
+      </div>
+    </div>
+    ${statsHTML}
+    <div class="signals">
+      <div class="sig"><div class="sig-icon ${irsOk?'ic-pass':'ic-fail'}">🏛️</div><div><div class="sig-t">${irsTitle}</div><div class="sig-d">${irsDetail}</div></div></div>
+      ${finHTML}
+      <div class="sig"><div class="sig-icon ${scIcon}">🔍</div><div><div class="sig-t">Scam Language: ${scTitle}</div><div class="sig-d">${scDetail}</div></div></div>
+      ${domHTML}${disHTML}
+    </div>
+    ${flagsHTML}${posHTML}
+  </div>`;
+
+  // Animate
+  setTimeout(() => {
+    document.getElementById('ringFill').style.strokeDashoffset = offset;
+    countUp('scoreNum', 0, score, 950);
+    const fb = document.getElementById('finbar');
+    if (fb) setTimeout(() => fb.style.width = fin.program_expense_pct + '%', 100);
+  }, 80);
+
+  wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function countUp(id, from, to, dur) {
+  const el = document.getElementById(id); if(!el) return;
+  const s = performance.now();
+  (function step(now) {
+    const t = Math.min((now - s) / dur, 1);
+    const e = 1 - Math.pow(1 - t, 3);
+    el.textContent = Math.round(from + (to - from) * e);
+    if (t < 1) requestAnimationFrame(step);
+  })(s);
+}
+
+function fmt(n) {
+  n = Number(n);
+  if (n >= 1e9) return (n/1e9).toFixed(1)+'B';
+  if (n >= 1e6) return (n/1e6).toFixed(1)+'M';
+  if (n >= 1e3) return (n/1e3).toFixed(0)+'K';
+  return String(n);
+}
+
+function showError() {
+  const w = document.getElementById('results-wrap');
+  w.classList.remove('hidden');
+  w.innerHTML = '<div class="result-card" style="text-align:center;padding:2rem"><div style="font-size:2rem;margin-bottom:1rem">⚠️</div><h3 style="margin-bottom:.5rem">Connection error</h3><p style="color:var(--muted);font-size:.875rem">Make sure the backend is running on port 8000.</p></div>';
+}
+</script>
+</body>
+</html>
